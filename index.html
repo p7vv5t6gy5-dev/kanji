@@ -12,17 +12,17 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
+@font-face{font-family:"NotoJP";src:url(noto-jp.woff2) format("woff2");font-weight:100 900;font-display:swap}
 /* VOICE: calm, patient, a good teacher's workbook.
    IDEA: genkō yōshi practice paper — red-gridded squares Japanese kids write kanji in.
    PICTURE: the practice square itself, big, with ink strokes landing in it.
-   COLOUR and TYPE: paper white, sumi ink, hanko vermilion. Klee One (textbook hand) for Japanese, system sans for UI.
+   COLOUR and TYPE: paper white, sumi ink, hanko vermilion. Noto Sans JP (trimmed to the app’s characters) for Japanese, system sans for UI.
    LAYOUT: one column, phone first; the square fills the width. */
-@font-face{font-family:"Klee";src:url(klee-r.woff2) format("woff2");font-weight:400 700;font-display:swap}
 :root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#131417);--card:light-dark(#fff,#1b1d21);--ink:light-dark(#1b1b1d,#ecebe7);--mute:light-dark(#5c5a55,#a9a7a1);--line:light-dark(#e6e1d7,#2d2f35);--grid:light-dark(#eab6ac,#5b3731);--guide:light-dark(#d8d3ca,#3b3e45);--red:light-dark(#bf331d,#ff7a61);--redbg:light-dark(#fbeae6,#3a201b);--hl:light-dark(#fff1c2,#4a3d12)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-.jp{font-family:"Klee","Hiragino Mincho ProN",serif}
+.jp{font-family:"NotoJP","Hiragino Sans","Hiragino Kaku Gothic ProN",system-ui,sans-serif}
 button,select{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 16px}
 button:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
@@ -40,7 +40,7 @@ rt{font-size:.5em;font-family:-apple-system,"Hiragino Sans",sans-serif;color:var
 <style>
 header{display:flex;align-items:center;gap:10px;padding:10px 0 6px}
 header h1{font-size:22px;margin:0;font-weight:700;flex:1}
-header h1 span{color:var(--red);font-family:"Klee",serif;font-weight:600;margin-left:6px}
+header h1 span{color:var(--red);font-family:"NotoJP","Hiragino Sans","Hiragino Kaku Gothic ProN",system-ui,sans-serif;font-weight:600;margin-left:6px}
 .icon{width:44px;padding:0;display:grid;place-items:center}
 .icon svg{width:22px;height:22px}
 #boot{padding:60px 0;text-align:center}
@@ -63,7 +63,7 @@ header h1 span{color:var(--red);font-family:"Klee",serif;font-weight:600;margin-
 .meter{display:flex;gap:3px;width:50px;margin-top:4px}
 .meter i{flex:1;height:4px;border-radius:2px;background:var(--line)}
 .meter i.on{background:var(--ink)}
-.stamp{position:absolute;top:5px;right:5px;width:18px;height:18px;border-radius:50%;background:var(--red);color:#fff;font:600 11px/18px "Klee",serif;text-align:center}
+.stamp{position:absolute;top:5px;right:5px;width:18px;height:18px;border-radius:50%;background:var(--red);color:#fff;font:600 11px/18px "NotoJP","Hiragino Sans","Hiragino Kaku Gothic ProN",system-ui,sans-serif;text-align:center}
 .legend{margin:18px 0 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 .legend ol{margin:6px 0 0;padding-left:20px}.legend li{margin:3px 0}
 .foot{margin-top:18px}.foot p{margin:4px 0}
@@ -72,13 +72,13 @@ header h1 span{color:var(--red);font-family:"Klee",serif;font-weight:600;margin-
   <div class="tabs" role="group" aria-label="Level">
     <button id="tN5" aria-pressed="true">N5</button><button id="tN4" aria-pressed="false">N4</button>
   </div>
-  <div class="sum"><div><b id="sumN"></b><span class="sm">writing from memory</span></div></div>
+  <div class="sum"><div><b id="sumN"></b><span class="sm">mastered</span></div></div>
   <div class="acts" style="margin-bottom:14px"><button id="quizB">Quiz</button><button class="pri" id="next">Practise next</button></div>
   <div class="grid" id="tiles"></div>
   <div class="legend">
     <strong>How hints fade</strong>
     <ol class="sm" id="legend"></ol>
-    <p class="sm" style="margin:8px 0 0">Two clean traces (no slips, no hint) move a kanji up a level. Three or more slips move it back one.</p>
+    <p class="sm" style="margin:8px 0 0">Two clean traces (no slips, no hint) move a kanji up a level; three or more slips move it back one. At Recall, ten clean recalls masters it — recalls with slips don’t count but don’t reset your tally. Already know one? Pick a higher level at the top of the tracing screen and trace it cleanly to skip straight there.</p>
   </div>
   <div class="foot sm">
     <p id="offline">Checking offline status…</p>
@@ -166,7 +166,7 @@ header h1 span{color:var(--red);font-family:"Klee",serif;font-weight:600;margin-
 .qprompt .jp{font-size:96px;line-height:1}
 .qprompt .word{font-size:48px;line-height:1.2}
 .qprompt .txt{font-size:30px;font-weight:700;line-height:1.15}
-.qprompt .sent{font-size:26px;line-height:2;text-align:left;font-family:"Klee",serif}
+.qprompt .sent{font-size:26px;line-height:2;text-align:left;font-family:"NotoJP","Hiragino Sans","Hiragino Kaku Gothic ProN",system-ui,sans-serif}
 .qprompt .en{display:block;font-size:15px;line-height:1.4;color:var(--mute);margin-top:6px;text-align:left;font-family:-apple-system,system-ui,sans-serif}
 mark{background:var(--hl);color:inherit;border-radius:4px;padding:0 2px}
 .gap{display:inline-block;min-width:2.2em;border-bottom:2px solid var(--red);color:transparent}
@@ -176,14 +176,14 @@ mark{background:var(--hl);color:inherit;border-radius:4px;padding:0 2px}
 .opts.wide{grid-template-columns:minmax(0,1fr)}
 .opt{min-height:64px;font-size:18px;padding:8px 12px;line-height:1.3}
 .opts.wide .opt{font-size:16px;text-align:left;min-height:56px}
-.opt.k{font-size:32px;font-family:"Klee",serif}
+.opt.k{font-size:32px;font-family:"NotoJP","Hiragino Sans","Hiragino Kaku Gothic ProN",system-ui,sans-serif}
 .opt.right{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
 .opt.out{opacity:.38;text-decoration:line-through;border-style:dashed}
 .opt:disabled{cursor:default}
 .opt.dim{opacity:.5}
 #qFb{min-height:48px;margin:12px 0}
 #qFb b.bad{color:var(--red)}
-#qFb .sent{font-size:20px;line-height:2;font-family:"Klee",serif}
+#qFb .sent{font-size:20px;line-height:2;font-family:"NotoJP","Hiragino Sans","Hiragino Kaku Gothic ProN",system-ui,sans-serif}
 .score{font-size:56px;line-height:1.05;font-weight:700}
 .miss{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .miss .t{flex:1}.miss .jp{font-size:19px;line-height:2}
@@ -227,7 +227,7 @@ const LV=[
  ['Blank','Empty square, with the kanji shown above to copy.'],
  ['Recall','Meaning and reading only. Write it from memory.']
 ];
-const KEY='kanjiTrace.v1';
+const KEY='kanjiTrace.v1';const GOAL=10;
 let P={};try{P=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 let PREF={furi:'auto'};try{Object.assign(PREF,JSON.parse(localStorage.getItem(KEY+'.pref'))||{})}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P));localStorage.setItem(KEY+'.pref',JSON.stringify(PREF))}catch(e){}};
@@ -242,18 +242,21 @@ const prim=x=>x.kun.length?clean(x.kun[0]):x.on[0];
 /* ---------- audio: recorded clips first, iPhone voice as fallback ---------- */
 let AC=null;const packs={},decoded={};let playing=null,seq=0;
 function ctx(){
-  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
   if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}
-  if(AC&&AC.state!=='running')AC.resume().catch(()=>{});
+  if(AC&&AC.state!=='running'){AC.resume().catch(()=>{});try{const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0)}catch(e){}}
   return AC;
 }
-function pack(n){if(!packs[n])packs[n]=fetch(AI.packs[n]).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});return packs[n]}
+// iOS only lets sound start from a tap: unlock on every touch until it's running.
+['touchend','pointerup','click'].forEach(ev=>document.addEventListener(ev,()=>{if(!AC||AC.state!=='running')ctx()},{capture:true,passive:true}));
+function pack(n){if(!packs[n])packs[n]=fetch(AI.packs[n]).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status+' '+AI.packs[n]);return r.arrayBuffer()}).catch(e=>{delete packs[n];throw e});return packs[n]}
 async function clip(key){
   if(decoded[key])return decoded[key];
   const [p,o,l]=AI.clips[key];const buf=await pack(p);
-  return decoded[key]=await new Promise((res,rej)=>AC.decodeAudioData(buf.slice(o,o+l),res,rej));
+  return decoded[key]=await new Promise((res,rej)=>{const r=AC.decodeAudioData(buf.slice(o,o+l),res,e=>rej(e||new Error('decode failed')));if(r&&r.catch)r.catch(rej)});
 }
 function tts(text){try{const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';const v=speechSynthesis.getVoices().find(v=>/^ja/i.test(v.lang));if(v)u.voice=v;u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function note(t){let n=$('snd');if(!n){n=document.createElement('p');n.id='snd';n.className='sm';n.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));margin:0;padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);z-index:9';document.body.appendChild(n)}n.textContent=t;clearTimeout(n._t);n._t=setTimeout(()=>n.remove(),6000)}
 async function speak(keys,text){
   const my=++seq;
   try{if(playing){playing.stop();playing=null}}catch(e){}
@@ -263,10 +266,11 @@ async function speak(keys,text){
   try{
     for(const k of keys){
       const b=await clip(k);if(my!==seq)return;
-      await new Promise(res=>{const s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.onended=res;playing=s;s.start()});
+      if(a.state!=='running')await a.resume();
+      await new Promise(res=>{const s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.onended=res;playing=s;s.start(0)});
       if(my!==seq)return;
     }
-  }catch(e){if(my===seq)tts(text)}
+  }catch(e){if(my===seq){note('Sound problem: '+(e&&(e.message||e.name)||e)+' (audio '+(a&&a.state)+'). Tap the speaker again.');tts(text)}}
 }
 const sayK=x=>speak(['r:'+prim(x)],prim(x));
 const sayW=w=>speak(['w:'+w[0]],w[1]);
@@ -275,13 +279,13 @@ const sayS=s=>speak(['s:'+s.id],s.full);
 /* ---------- navigation ---------- */
 let tab='N5',cur=null,view='home';const hist=[];
 function show(v,push=true){if(push&&view!==v)hist.push(view);view=v;for(const s of ['home','study','trace','quiz'])$(s).hidden=s!==v;$('back').hidden=v==='home';window.scrollTo(0,0);if(v==='home'){hist.length=0;renderHome()}}
-$('back').onclick=()=>show(hist.pop()||'home',false);
+$('back').onclick=()=>{const v=hist.pop()||'home';if(v==='study'&&cur)openStudy(cur,false);else show(v,false)};
 
 /* ---------- home ---------- */
 function renderHome(){
   const list=K.filter(x=>x.lv===tab);
   $('tN5').setAttribute('aria-pressed',tab==='N5');$('tN4').setAttribute('aria-pressed',tab==='N4');
-  $('sumN').textContent=`${list.filter(x=>st(x.k)>=4).length} / ${list.length}`;
+  $('sumN').textContent=`${list.filter(x=>st(x.k)>=5).length} / ${list.length}`;
   $('tiles').innerHTML=list.map(x=>{const s=st(x.k);return `<button class="tile" data-k="${x.k}" aria-label="${x.k}, ${x.m}, level ${Math.min(s,4)+1} ${LV[Math.min(s,4)][0]}">${s>=5?'<span class="stamp" aria-hidden="true">済</span>':''}<span class="jp">${x.k}</span><small>${x.m.split(';')[0]}</small><span class="meter" aria-hidden="true">${[0,1,2,3,4].map(i=>`<i class="${i<s?'on':''}"></i>`).join('')}</span></button>`}).join('');
 }
 $('tiles').onclick=e=>{const b=e.target.closest('.tile');if(b)openStudy(KM[b.dataset.k])};
@@ -302,11 +306,11 @@ function animate(g,k,onEnd){
   S[k].forEach(d=>{const p=el('path',{d,class:'ink',pathLength:1});const L=len(d);const dur=Math.max(.25,L/90);p.style.animation=`once ${dur}s linear ${t}s both`;t+=dur+.15;g.appendChild(p)});
   if(onEnd)setTimeout(onEnd,t*1000);
 }
-function openStudy(x){
+function openStudy(x,push=true){
   cur=x;const s=Math.min(st(x.k),4),p=P[x.k];
   drawStatic($('sSvg'),x.k,true);
   $('sMean').textContent=x.m;
-  $('sMeta').textContent=`${S[x.k].length} strokes · ${x.lv} · your level: ${st(x.k)>=5?'Mastered':LV[s][0]}${p&&(p.qr||p.qw)?` · quiz ${p.qr||0}/${(p.qr||0)+(p.qw||0)}`:''}`;
+  $('sMeta').textContent=`${S[x.k].length} strokes · ${x.lv} · your level: ${st(x.k)>=5?'Mastered':s===4?`Recall ${(p&&p.r)||0}/${GOAL}`:LV[s][0]}${p&&(p.qr||p.qw)?` · quiz ${p.qr||0}/${(p.qr||0)+(p.qw||0)}`:''}`;
   const r=(lab,val,i,sub)=>`<div class="row"><span class="lab">${lab}</span><span class="val jp">${val}${sub?`<small>${sub}</small>`:''}</span><button class="say" data-i="${i}" aria-label="Play">${SPK}</button></div>`;
   let h='';
   if(x.on.length)h+=r('On’yomi',x.on.join('・'),'on');
@@ -314,7 +318,7 @@ function openStudy(x){
   h+=x.ex.map((e,i)=>r(i?'':'Words',`${e[0]}　${e[1]}`,i,e[2])).join('');
   $('sRows').innerHTML=h;
   $('sTrace').textContent=`Trace · ${st(x.k)>=5?'Recall':LV[s][0]}`;
-  show('study');
+  show('study',push);
 }
 $('sRows').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const x=cur,i=b.dataset.i;
   if(i==='on')speak(x.on.map(r=>'r:'+r),x.on.join('、'));
@@ -359,7 +363,7 @@ function startTrace(){
   $('tSay').innerHTML=SPK;
   $('tGuide').innerHTML=T.lvl<=1?S[x.k].map(d=>`<path d="${d}"/>`).join(''):'';
   $('tDone').innerHTML='';$('tLive').setAttribute('d','');$('tRes').hidden=true;
-  msg(T.preview!=null&&T.preview!==own?`Previewing level ${T.lvl+1}. Progress only counts at your own level (${own+1}).`:LV[T.lvl][1]);
+  msg(T.lvl>own?`Level ${T.lvl+1}: trace it cleanly to skip ahead to ${LV[T.lvl][0]}.`:T.lvl<own?`Level ${T.lvl+1} is easier than your level (${own+1}) — practice only.`:LV[T.lvl][1]);
   hud();hint();
 }
 $('tSay').onclick=()=>sayK(cur);
@@ -404,15 +408,23 @@ $('tRedo').onclick=()=>startTrace();
 $('tWatch').onclick=()=>{if(T.done)return;T.assist=true;$('tHint').innerHTML='';const g=$('tDone');animate(g,T.k,()=>{if(!T.done){g.innerHTML='';T.i=0;T.ss=0;hud();hint()}});msg('Watch the order, then trace from stroke 1.')};
 function finish(){
   T.done=true;$('tHint').innerHTML='';hud();msg('');
-  const x=cur,ok=T.slips===0&&!T.assist,counts=T.preview==null||T.preview===T.own;
+  const x=cur,ok=T.slips===0&&!T.assist,p=P[x.k]||{s:0,c:0},cur0=Math.min(p.s,4);
   let line,badge;
-  if(!counts){line='Preview only — your progress for this kanji hasn’t changed.';badge=`Level ${T.lvl+1} preview`}
+  const slipTxt=T.assist?'Completed with a hint':`${T.slips} slip${T.slips===1?'':'s'}`;
+  if(T.lvl<cur0){line='Practice at an easier level — your progress for this kanji hasn’t changed.';badge=`Level ${T.lvl+1} practice`}
   else{
-    const p=P[x.k]||{s:0,c:0};
-    if(ok){p.c=(p.c||0)+1;if(p.c>=2&&p.s<5){p.s++;p.c=0;line=p.s>=5?'Mastered. It stays in your review pile at Recall.':`Level up. Next time: ${LV[p.s][0]} — ${LV[p.s][1].toLowerCase()}`}else line=p.s>=5?'Still mastered.':`Clean. One more clean trace unlocks ${LV[Math.min(p.s+1,4)][0]}.`}
-    else if(T.slips>=3&&p.s>0){p.s--;p.c=0;line=`Three or more slips — back to ${LV[p.s][0]} for now.`}
-    else{p.c=0;line=T.assist?'Completed with a hint. Clean streak reset.':`${T.slips} slip${T.slips===1?'':'s'}. Clean streak reset.`}
-    P[x.k]=p;save();badge=p.s>=5?'Mastered':`Level ${p.s+1} · ${LV[p.s][0]}`;
+    if(T.lvl>cur0){
+      if(ok){p.s=T.lvl;p.c=0;if(T.lvl===4){p.r=1;line=`Skipped ahead to Recall. Clean recall 1 of ${GOAL}.`}else line=`Skipped ahead to ${LV[T.lvl][0]}. One more clean trace here unlocks ${LV[T.lvl+1][0]}.`}
+      else line=`${slipTxt}. Trace it cleanly at this level to skip ahead to it.`;
+    }else if(p.s>=4){
+      if(ok){p.r=(p.r||0)+1;if(p.s<5&&p.r>=GOAL){p.s=5;line=`Mastered — ${GOAL} clean recalls.`}else line=p.s>=5?`Still mastered. ${p.r} clean recalls in total.`:`Clean recall ${p.r} of ${GOAL}.`}
+      else line=`${slipTxt} — this recall doesn’t count. Still ${p.r||0} of ${GOAL}.`;
+    }else{
+      if(ok){p.c=(p.c||0)+1;if(p.c>=2){p.s++;p.c=0;line=`Level up. Next time: ${LV[p.s][0]} — ${LV[p.s][1].toLowerCase()}`}else line=`Clean. One more clean trace unlocks ${LV[p.s+1][0]}.`}
+      else if(T.slips>=3&&p.s>0){p.s--;p.c=0;line=`Three or more slips — back to ${LV[p.s][0]} for now.`}
+      else{p.c=0;line=`${slipTxt}. Clean streak reset.`}
+    }
+    P[x.k]=p;save();badge=p.s>=5?'Mastered':p.s===4?`Recall · ${p.r||0}/${GOAL}`:`Level ${p.s+1} · ${LV[p.s][0]}`;
   }
   const r=$('tRes');r.hidden=false;
   r.innerHTML=`<h2>${ok?'Clean trace':'Done'}</h2><span class="badge">${badge}</span>
@@ -539,7 +551,7 @@ async function boot(){
     K=d.K;S=d.S;NUM=d.N;PH=d.P;for(const x of K)KM[x.k]=x;
     K.forEach(x=>x.ex.forEach(e=>{if(!WORDS.some(w=>w.w===e[0]))WORDS.push({w:e[0],r:e[1],m:e[2]})}));
   }catch(e){$('boot').textContent='Couldn’t load the kanji data. Check your connection and reload.';return}
-  try{const r=await fetch('audio-index.json');if(r.ok)AI=await r.json()}catch(e){}
+  try{const r=await fetch('audio-index.json');if(r.ok){AI=await r.json();AI.packs.forEach((_,i)=>pack(i).catch(()=>{}))}}catch(e){}
   $('boot').hidden=true;show('home',false);
   try{speechSynthesis.getVoices()}catch(e){}
   offlineStatus();
