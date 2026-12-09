@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kanji Trace</title>
+<meta name="claude:search" content="A kanji handwriting and reading trainer for JLPT N5 and N4. You trace each character stroke by stroke on a practice-paper square, hear its readings, and test yourself with kanji and phrase quizzes covering meanings, readings in context and listening. Hints fade over five levels. Works offline once installed to the home screen.">
+<meta name="theme-color" content="#fbfaf7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kanji">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+/* VOICE: calm, patient, a good teacher's workbook.
+   IDEA: genkō yōshi practice paper — red-gridded squares Japanese kids write kanji in.
+   PICTURE: the practice square itself, big, with ink strokes landing in it.
+   COLOUR and TYPE: paper white, sumi ink, hanko vermilion. Klee One (textbook hand) for Japanese, system sans for UI.
+   LAYOUT: one column, phone first; the square fills the width. */
+@font-face{font-family:"Klee";src:url(klee-r.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#131417);--card:light-dark(#fff,#1b1d21);--ink:light-dark(#1b1b1d,#ecebe7);--mute:light-dark(#5c5a55,#a9a7a1);--line:light-dark(#e6e1d7,#2d2f35);--grid:light-dark(#eab6ac,#5b3731);--guide:light-dark(#d8d3ca,#3b3e45);--red:light-dark(#bf331d,#ff7a61);--redbg:light-dark(#fbeae6,#3a201b);--hl:light-dark(#fff1c2,#4a3d12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.jp{font-family:"Klee","Hiragino Mincho ProN",serif}
+button,select{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 16px}
+button:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.wrap{max-width:560px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(4vw,16px,env(safe-area-inset-left))}
+.sm{font-size:13px;color:var(--mute)}
+.acts{display:flex;gap:8px}.acts button{flex:1}
+.tabs{display:flex;gap:8px;margin:8px 0 14px}.tabs button{flex:1}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+[hidden]{display:none!important}
+rt{font-size:.5em;font-family:-apple-system,"Hiragino Sans",sans-serif;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:10px;padding:10px 0 6px}
+header h1{font-size:22px;margin:0;font-weight:700;flex:1}
+header h1 span{color:var(--red);font-family:"Klee",serif;font-weight:600;margin-left:6px}
+.icon{width:44px;padding:0;display:grid;place-items:center}
+.icon svg{width:22px;height:22px}
+#boot{padding:60px 0;text-align:center}
+</style>
+<div class="wrap">
+<header>
+  <button class="icon" id="back" aria-label="Back" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <h1>Kanji trace<span>練習</span></h1>
+</header>
+<p id="boot" class="sm">Loading kanji…</p>
+
+<!-- HOME -->
+<style>
+.sum{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:12px}
+.sum b{font-size:32px;line-height:1.05;display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}
+.tile{display:flex;flex-direction:column;align-items:center;padding:8px 4px;height:auto;gap:2px;position:relative}
+.tile .jp{font-size:36px;line-height:1.1}
+.tile small{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.meter{display:flex;gap:3px;width:50px;margin-top:4px}
+.meter i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.meter i.on{background:var(--ink)}
+.stamp{position:absolute;top:5px;right:5px;width:18px;height:18px;border-radius:50%;background:var(--red);color:#fff;font:600 11px/18px "Klee",serif;text-align:center}
+.legend{margin:18px 0 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.legend ol{margin:6px 0 0;padding-left:20px}.legend li{margin:3px 0}
+.foot{margin-top:18px}.foot p{margin:4px 0}
+</style>
+<section id="home" hidden>
+  <div class="tabs" role="group" aria-label="Level">
+    <button id="tN5" aria-pressed="true">N5</button><button id="tN4" aria-pressed="false">N4</button>
+  </div>
+  <div class="sum"><div><b id="sumN"></b><span class="sm">writing from memory</span></div></div>
+  <div class="acts" style="margin-bottom:14px"><button id="quizB">Quiz</button><button class="pri" id="next">Practise next</button></div>
+  <div class="grid" id="tiles"></div>
+  <div class="legend">
+    <strong>How hints fade</strong>
+    <ol class="sm" id="legend"></ol>
+    <p class="sm" style="margin:8px 0 0">Two clean traces (no slips, no hint) move a kanji up a level. Three or more slips move it back one.</p>
+  </div>
+  <div class="foot sm">
+    <p id="offline">Checking offline status…</p>
+    <p>Progress is saved on this device only.</p>
+    <p>Voice: VOICEVOX:No.7. Stroke order: <a href="https://kanjivg.tagaini.net" style="color:inherit">KanjiVG</a> (CC BY-SA 3.0). Kanji and word data: KANJIDIC and JMdict (EDRDG, CC BY-SA). JLPT levels are unofficial lists.</p>
+  </div>
+</section>
+
+<!-- STUDY -->
+<style>
+.box{position:relative;aspect-ratio:1;width:100%;background:var(--card);border:2px solid var(--grid);border-radius:6px;touch-action:none;user-select:none;-webkit-user-select:none}
+.box svg{position:absolute;inset:0;width:100%;height:100%}
+.sq{width:min(62vw,240px);margin:6px auto 10px}
+.mean{font-size:28px;line-height:1.1;font-weight:700;text-align:center;margin:4px 0 2px}
+.rows{margin:16px 0;border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.row .lab{width:62px;flex:none;font-size:13px;color:var(--mute)}
+.row .val{flex:1;font-size:20px}
+.row .val small{display:block;font-size:13px;color:var(--mute);font-family:-apple-system,system-ui,sans-serif}
+.say{width:44px;padding:0;display:grid;place-items:center;flex:none}
+.say svg{width:20px;height:20px}
+</style>
+<section id="study" hidden>
+  <div class="box sq"><svg viewBox="0 0 109 109" id="sSvg" aria-label="Stroke order diagram" role="img"></svg></div>
+  <p class="mean" id="sMean"></p>
+  <p class="sm" style="text-align:center;margin:0" id="sMeta"></p>
+  <div class="rows" id="sRows"></div>
+  <div class="acts"><button id="sWatch">Watch strokes</button><button class="pri" id="sTrace">Trace</button></div>
+</section>
+
+<!-- TRACE -->
+<style>
+.prompt{display:flex;align-items:center;gap:12px;min-height:64px;margin:4px 0 10px}
+.prompt .model{font-size:48px;line-height:1;width:56px;text-align:center}
+.prompt .pm{flex:1}
+.prompt .pm b{font-size:20px;display:block;line-height:1.2}
+.lvls{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.lvls button{flex:none;min-height:36px;padding:0 12px;font-size:13px;border-radius:18px}
+.lvls button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.status{display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px;font-size:14px}
+#tMsg{min-height:24px;font-size:15px;margin:0 0 10px}
+#tMsg.bad{color:var(--red)}
+.live{fill:none;stroke:var(--ink);stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+.live.miss{stroke:var(--red);opacity:0;transition:opacity .6s}
+.gd path{fill:none;stroke:var(--guide);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.ink{fill:none;stroke:var(--ink);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;animation:once .25s ease-out both}
+.ink.still{animation:none;stroke-dasharray:none}
+.hp{fill:none;stroke:var(--red);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;opacity:.6;stroke-dasharray:1;animation:draw 1.5s ease-in-out infinite}
+.dot{fill:var(--red)}.tail{stroke:var(--red);stroke-width:2;stroke-linecap:round;opacity:.5}
+.num{fill:var(--red);font:600 7px -apple-system,system-ui,sans-serif}
+.gl{stroke:var(--grid);stroke-width:.6;stroke-dasharray:2 2}
+@keyframes once{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes draw{0%{stroke-dashoffset:1}70%,100%{stroke-dashoffset:0}}
+.sheet{margin-top:14px;padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.sheet h2{margin:0 0 4px;font-size:22px;line-height:1.2}
+.res{display:flex;gap:14px;align-items:center;margin:10px 0 14px}
+.res .big{font-size:56px;line-height:1}
+.badge{display:inline-block;padding:2px 10px;border-radius:12px;background:var(--redbg);color:var(--red);font-size:13px;font-weight:700}
+</style>
+<section id="trace" hidden>
+  <div class="lvls" role="group" aria-label="Preview a hint level" id="lvls"></div>
+  <div class="prompt"><div class="model jp" id="tModel"></div><div class="pm"><b id="tPm1"></b><span class="sm jp" id="tPm2"></span></div><button class="say" id="tSay" aria-label="Play reading"></button></div>
+  <div class="box" id="tBox"><svg viewBox="0 0 109 109" id="tSvg" aria-label="Tracing square. Draw each stroke with your finger." role="img">
+    <line class="gl" x1="54.5" y1="0" x2="54.5" y2="109"/><line class="gl" x1="0" y1="54.5" x2="109" y2="54.5"/>
+    <g class="gd" id="tGuide"></g><g id="tDone"></g><g id="tHint"></g><path class="live" id="tLive"/>
+  </svg></div>
+  <div class="status"><span id="tCount"></span><span class="sm" id="tSlips"></span></div>
+  <p id="tMsg" aria-live="polite"></p>
+  <div class="acts"><button id="tHintB">Hint</button><button id="tWatch">Watch</button><button id="tRedo">Restart</button></div>
+  <div class="sheet" id="tRes" hidden></div>
+</section>
+
+<!-- QUIZ -->
+<style>
+.qh{font-size:28px;line-height:1.1;margin:8px 0 4px}
+.qtypes{margin:10px 0 14px;padding:0;list-style:none;border-top:1px solid var(--line)}
+.qtypes li{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.opt-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
+.opt-row select{min-width:120px}
+.qbar{display:flex;justify-content:space-between;font-size:14px;margin:6px 0}
+.prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-bottom:14px}
+.prog i{display:block;height:100%;background:var(--red);width:0;transition:width .3s}
+#qAsk{margin:0 0 6px}
+.qprompt{min-height:150px;display:grid;place-items:center;text-align:center;border:2px solid var(--grid);border-radius:6px;background:var(--card);margin-bottom:14px;padding:14px}
+.qprompt .jp{font-size:96px;line-height:1}
+.qprompt .word{font-size:48px;line-height:1.2}
+.qprompt .txt{font-size:30px;font-weight:700;line-height:1.15}
+.qprompt .sent{font-size:26px;line-height:2;text-align:left;font-family:"Klee",serif}
+.qprompt .en{display:block;font-size:15px;line-height:1.4;color:var(--mute);margin-top:6px;text-align:left;font-family:-apple-system,system-ui,sans-serif}
+mark{background:var(--hl);color:inherit;border-radius:4px;padding:0 2px}
+.gap{display:inline-block;min-width:2.2em;border-bottom:2px solid var(--red);color:transparent}
+.qprompt .play{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;padding:0}
+.qprompt .play svg{width:40px;height:40px}
+.opts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.opts.wide{grid-template-columns:minmax(0,1fr)}
+.opt{min-height:64px;font-size:18px;padding:8px 12px;line-height:1.3}
+.opts.wide .opt{font-size:16px;text-align:left;min-height:56px}
+.opt.k{font-size:32px;font-family:"Klee",serif}
+.opt.right{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.opt.out{opacity:.38;text-decoration:line-through;border-style:dashed}
+.opt:disabled{cursor:default}
+.opt.dim{opacity:.5}
+#qFb{min-height:48px;margin:12px 0}
+#qFb b.bad{color:var(--red)}
+#qFb .sent{font-size:20px;line-height:2;font-family:"Klee",serif}
+.score{font-size:56px;line-height:1.05;font-weight:700}
+.miss{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.miss .t{flex:1}.miss .jp{font-size:19px;line-height:2}
+</style>
+<section id="quiz" hidden>
+  <div id="qSetup">
+    <h2 class="qh">Quiz</h2>
+    <div class="tabs" role="group" aria-label="Quiz type" id="qMode"><button data-m="kanji" aria-pressed="true">Kanji</button><button data-m="phrase" aria-pressed="false">Phrases</button></div>
+    <ul class="qtypes" id="qTypes"></ul>
+    <div class="tabs" role="group" aria-label="Quiz scope" id="qScope"><button data-s="N5" aria-pressed="true">N5</button><button data-s="N4" aria-pressed="false">N4</button><button data-s="all" aria-pressed="false">Both</button></div>
+    <div id="phraseOpts">
+      <div class="opt-row"><label for="qFuri">Furigana</label><select id="qFuri"><option value="auto">Auto</option><option value="always">Always</option><option value="off">Off</option></select></div>
+      <p class="sm" style="margin:-6px 0 12px">Auto shows readings above kanji you haven’t reached Blank level on yet.</p>
+    </div>
+    <p class="sm" style="margin:0 0 12px">A wrong pick is greyed out and you keep going until you find the right one. Only first-try answers count towards your score.</p>
+    <button class="pri" id="qStart" style="width:100%">Start quiz</button>
+  </div>
+  <div id="qPlay" hidden>
+    <div class="qbar"><span id="qPos"></span><span class="sm" id="qScore"></span></div>
+    <div class="prog"><i id="qProg"></i></div>
+    <p class="sm" id="qAsk"></p>
+    <div class="qprompt" id="qPrompt"></div>
+    <div class="opts" id="qOpts"></div>
+    <div id="qFb" aria-live="polite"></div>
+    <button class="pri" id="qNext" hidden style="width:100%">Next</button>
+  </div>
+  <div id="qEnd" hidden></div>
+</section>
+</div>
+
+<svg id="meas" width="0" height="0" style="position:absolute;visibility:hidden" aria-hidden="true"></svg>
+
+<script>
+{
+let K=[],S={},NUM={},PH=[],AI=null;
+const KM={};
+const LV=[
+ ['Guided','Full outline. The next stroke animates from its start point.'],
+ ['Outline','Grey outline only. Order cues appear after a slip.'],
+ ['Start points','No outline. A dot marks where each stroke begins.'],
+ ['Blank','Empty square, with the kanji shown above to copy.'],
+ ['Recall','Meaning and reading only. Write it from memory.']
+];
+const KEY='kanjiTrace.v1';
+let P={};try{P=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+let PREF={furi:'auto'};try{Object.assign(PREF,JSON.parse(localStorage.getItem(KEY+'.pref'))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P));localStorage.setItem(KEY+'.pref',JSON.stringify(PREF))}catch(e){}};
+const st=k=>(P[k]&&P[k].s)||0;
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a)=>{const e=document.createElementNS(NS,t);for(const n in a)e.setAttribute(n,a[n]);return e};
+const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const clean=s=>s.replace(/[()]/g,'');
+const prim=x=>x.kun.length?clean(x.kun[0]):x.on[0];
+
+/* ---------- audio: recorded clips first, iPhone voice as fallback ---------- */
+let AC=null;const packs={},decoded={};let playing=null,seq=0;
+function ctx(){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}
+  if(AC&&AC.state!=='running')AC.resume().catch(()=>{});
+  return AC;
+}
+function pack(n){if(!packs[n])packs[n]=fetch(AI.packs[n]).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});return packs[n]}
+async function clip(key){
+  if(decoded[key])return decoded[key];
+  const [p,o,l]=AI.clips[key];const buf=await pack(p);
+  return decoded[key]=await new Promise((res,rej)=>AC.decodeAudioData(buf.slice(o,o+l),res,rej));
+}
+function tts(text){try{const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';const v=speechSynthesis.getVoices().find(v=>/^ja/i.test(v.lang));if(v)u.voice=v;u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+async function speak(keys,text){
+  const my=++seq;
+  try{if(playing){playing.stop();playing=null}}catch(e){}
+  try{speechSynthesis.cancel()}catch(e){}
+  const a=ctx();
+  if(!a||!AI||!keys.every(k=>AI.clips[k])){tts(text);return}
+  try{
+    for(const k of keys){
+      const b=await clip(k);if(my!==seq)return;
+      await new Promise(res=>{const s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.onended=res;playing=s;s.start()});
+      if(my!==seq)return;
+    }
+  }catch(e){if(my===seq)tts(text)}
+}
+const sayK=x=>speak(['r:'+prim(x)],prim(x));
+const sayW=w=>speak(['w:'+w[0]],w[1]);
+const sayS=s=>speak(['s:'+s.id],s.full);
+
+/* ---------- navigation ---------- */
+let tab='N5',cur=null,view='home';const hist=[];
+function show(v,push=true){if(push&&view!==v)hist.push(view);view=v;for(const s of ['home','study','trace','quiz'])$(s).hidden=s!==v;$('back').hidden=v==='home';window.scrollTo(0,0);if(v==='home'){hist.length=0;renderHome()}}
+$('back').onclick=()=>show(hist.pop()||'home',false);
+
+/* ---------- home ---------- */
+function renderHome(){
+  const list=K.filter(x=>x.lv===tab);
+  $('tN5').setAttribute('aria-pressed',tab==='N5');$('tN4').setAttribute('aria-pressed',tab==='N4');
+  $('sumN').textContent=`${list.filter(x=>st(x.k)>=4).length} / ${list.length}`;
+  $('tiles').innerHTML=list.map(x=>{const s=st(x.k);return `<button class="tile" data-k="${x.k}" aria-label="${x.k}, ${x.m}, level ${Math.min(s,4)+1} ${LV[Math.min(s,4)][0]}">${s>=5?'<span class="stamp" aria-hidden="true">済</span>':''}<span class="jp">${x.k}</span><small>${x.m.split(';')[0]}</small><span class="meter" aria-hidden="true">${[0,1,2,3,4].map(i=>`<i class="${i<s?'on':''}"></i>`).join('')}</span></button>`}).join('');
+}
+$('tiles').onclick=e=>{const b=e.target.closest('.tile');if(b)openStudy(KM[b.dataset.k])};
+$('tN5').onclick=()=>{tab='N5';renderHome()};$('tN4').onclick=()=>{tab='N4';renderHome()};
+const weak=k=>{const p=P[k]||{};return (p.qw||0)-(p.qr||0)};
+$('next').onclick=()=>{const list=K.filter(x=>x.lv===tab&&st(x.k)<5);if(!list.length)return;const m=Math.min(...list.map(x=>st(x.k)));const c=list.filter(x=>st(x.k)===m);cur=c.reduce((a,b)=>weak(b.k)>weak(a.k)?b:a,c[0]);openTrace()};
+
+/* ---------- study ---------- */
+function drawStatic(svg,k,withNums){
+  svg.innerHTML='<line class="gl" x1="54.5" y1="0" x2="54.5" y2="109"/><line class="gl" x1="0" y1="54.5" x2="109" y2="54.5"/>';
+  const g=el('g',{});svg.appendChild(g);
+  S[k].forEach(d=>g.appendChild(el('path',{d,class:'ink still',pathLength:1})));
+  if(withNums)(NUM[k]||[]).forEach((p,i)=>{const t=el('text',{x:p[0],y:p[1],class:'num'});t.textContent=i+1;svg.appendChild(t)});
+  return g;
+}
+function animate(g,k,onEnd){
+  g.innerHTML='';let t=0;
+  S[k].forEach(d=>{const p=el('path',{d,class:'ink',pathLength:1});const L=len(d);const dur=Math.max(.25,L/90);p.style.animation=`once ${dur}s linear ${t}s both`;t+=dur+.15;g.appendChild(p)});
+  if(onEnd)setTimeout(onEnd,t*1000);
+}
+function openStudy(x){
+  cur=x;const s=Math.min(st(x.k),4),p=P[x.k];
+  drawStatic($('sSvg'),x.k,true);
+  $('sMean').textContent=x.m;
+  $('sMeta').textContent=`${S[x.k].length} strokes · ${x.lv} · your level: ${st(x.k)>=5?'Mastered':LV[s][0]}${p&&(p.qr||p.qw)?` · quiz ${p.qr||0}/${(p.qr||0)+(p.qw||0)}`:''}`;
+  const r=(lab,val,i,sub)=>`<div class="row"><span class="lab">${lab}</span><span class="val jp">${val}${sub?`<small>${sub}</small>`:''}</span><button class="say" data-i="${i}" aria-label="Play">${SPK}</button></div>`;
+  let h='';
+  if(x.on.length)h+=r('On’yomi',x.on.join('・'),'on');
+  if(x.kun.length)h+=r('Kun’yomi',x.kun.join('・'),'kun');
+  h+=x.ex.map((e,i)=>r(i?'':'Words',`${e[0]}　${e[1]}`,i,e[2])).join('');
+  $('sRows').innerHTML=h;
+  $('sTrace').textContent=`Trace · ${st(x.k)>=5?'Recall':LV[s][0]}`;
+  show('study');
+}
+$('sRows').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const x=cur,i=b.dataset.i;
+  if(i==='on')speak(x.on.map(r=>'r:'+r),x.on.join('、'));
+  else if(i==='kun')speak(x.kun.map(r=>'r:'+clean(r)),x.kun.map(clean).join('、'));
+  else sayW(x.ex[+i])};
+$('sWatch').onclick=()=>animate($('sSvg').querySelector('g'),cur.k);
+$('sTrace').onclick=()=>openTrace();
+
+/* ---------- geometry ---------- */
+const mcache={};
+function len(d){if(!mcache[d]){const p=el('path',{d});$('meas').appendChild(p);const L=p.getTotalLength();const n=32;const pts=[];for(let i=0;i<n;i++){const q=p.getPointAtLength(L*i/(n-1));pts.push([q.x,q.y])}mcache[d]={L,pts};p.remove()}return mcache[d].L}
+const ref=d=>(len(d),mcache[d]);
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function plen(p){let s=0;for(let i=1;i<p.length;i++)s+=dist(p[i-1],p[i]);return s}
+function resample(p,n){
+  const L=plen(p);if(L===0)return Array(n).fill(p[0]);
+  const out=[p[0]],step=L/(n-1);let acc=0,i=1,prev=p[0];
+  while(out.length<n-1&&i<p.length){const d=dist(prev,p[i]);if(acc+d>=step){const t=(step-acc)/d;const q=[prev[0]+t*(p[i][0]-prev[0]),prev[1]+t*(p[i][1]-prev[1])];out.push(q);prev=q;acc=0}else{acc+=d;prev=p[i];i++}}
+  while(out.length<n)out.push(p[p.length-1]);return out;
+}
+function avg(a,b){let s=0;for(let i=0;i<a.length;i++)s+=dist(a[i],b[i]);return s/a.length}
+function fits(u,d,tol){
+  const r=ref(d),R=r.pts,U=resample(u,R.length);
+  if(r.L<12)return dist(U[0],R[0])<tol&&dist(U[U.length-1],R[R.length-1])<tol*1.3;
+  const ul=plen(u);if(ul<r.L*.35||ul>r.L*2.3)return false;
+  return avg(U,R)<tol&&dist(U[0],R[0])<tol*1.5&&dist(U[U.length-1],R[R.length-1])<tol*1.5;
+}
+function reversed(u,d,tol){const R=ref(d).pts.slice().reverse();return avg(resample(u,R.length),R)<tol}
+
+/* ---------- trace ---------- */
+let T={};
+$('lvls').innerHTML=LV.map((l,i)=>`<button data-l="${i}">${i+1} · ${l[0]}</button>`).join('');
+$('lvls').onclick=e=>{const b=e.target.closest('[data-l]');if(b){T.preview=+b.dataset.l;startTrace()}};
+function openTrace(){T={preview:null};show('trace');startTrace()}
+function startTrace(){
+  const x=cur,own=Math.min(st(x.k),4);
+  T={...T,k:x.k,lvl:T.preview??own,own,i:0,slips:0,ss:0,assist:false,done:false,drawing:false,pts:[]};
+  for(const b of $('lvls').children)b.setAttribute('aria-pressed',+b.dataset.l===T.lvl);
+  $('tModel').textContent=T.lvl===4?'？':x.k;$('tModel').hidden=T.lvl<3;
+  $('tPm1').textContent=x.m;
+  $('tPm2').textContent=`${x.kun.join('・')}　${x.on.join('・')}`.trim();
+  $('tSay').innerHTML=SPK;
+  $('tGuide').innerHTML=T.lvl<=1?S[x.k].map(d=>`<path d="${d}"/>`).join(''):'';
+  $('tDone').innerHTML='';$('tLive').setAttribute('d','');$('tRes').hidden=true;
+  msg(T.preview!=null&&T.preview!==own?`Previewing level ${T.lvl+1}. Progress only counts at your own level (${own+1}).`:LV[T.lvl][1]);
+  hud();hint();
+}
+$('tSay').onclick=()=>sayK(cur);
+function hud(){$('tCount').textContent=T.done?'Complete':`Stroke ${T.i+1} of ${S[T.k].length}`;$('tSlips').textContent=`${T.slips} slip${T.slips===1?'':'s'}${T.assist?' · hint used':''}`}
+function msg(t,bad){$('tMsg').textContent=t;$('tMsg').className=bad?'bad':''}
+function hint(force){
+  const g=$('tHint');g.innerHTML='';if(T.done)return;
+  const d=S[T.k][T.i],R=ref(d).pts,l=T.lvl,ss=T.ss;
+  const anim=force||l===0||ss>=2,dot=anim||l===2||ss>=1;
+  if(anim)g.appendChild(el('path',{d,class:'hp',pathLength:1}));
+  if(dot){const a=R[0],b=R[Math.min(5,R.length-1)];g.appendChild(el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],class:'tail'}));g.appendChild(el('circle',{cx:a[0],cy:a[1],r:3,class:'dot'}))}
+  if(l===0&&NUM[T.k][T.i]){const p=NUM[T.k][T.i];const t=el('text',{x:p[0],y:p[1],class:'num'});t.textContent=T.i+1;g.appendChild(t)}
+}
+const svg=$('tSvg');
+function pt(e){const r=svg.getBoundingClientRect();return[(e.clientX-r.left)/r.width*109,(e.clientY-r.top)/r.height*109]}
+function live(){$('tLive').setAttribute('d',T.pts.length?'M'+T.pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L'):'')}
+svg.addEventListener('pointerdown',e=>{if(T.done||T.drawing)return;e.preventDefault();T.drawing=true;T.pts=[pt(e)];$('tLive').classList.remove('miss');try{svg.setPointerCapture(e.pointerId)}catch(_){}live()});
+svg.addEventListener('pointermove',e=>{if(!T.drawing)return;const ev=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const c of ev)T.pts.push(pt(c));live()});
+const end=()=>{if(!T.drawing)return;T.drawing=false;judge(T.pts)};
+svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+function judge(u){
+  const list=S[T.k],d=list[T.i],tol=T.lvl===0?16:14;
+  if(plen(u)<2&&ref(d).L>=12){$('tLive').setAttribute('d','');return}
+  if(fits(u,d,tol)){
+    $('tLive').setAttribute('d','');
+    $('tDone').appendChild(el('path',{d,class:'ink',pathLength:1}));
+    T.i++;T.ss=0;
+    if(T.i>=list.length)return finish();
+    msg(T.lvl===0?'Good. Follow the red stroke.':'Good.');hud();hint();return;
+  }
+  T.slips++;T.ss++;
+  const lv=$('tLive');lv.classList.add('miss');setTimeout(()=>{if(!T.drawing)lv.setAttribute('d','')},600);
+  let why='Not quite — try that stroke again.';
+  if(reversed(u,d,tol))why='Right place, wrong direction.';
+  else{const j=list.findIndex((dd,n)=>n>T.i&&fits(u,dd,tol));if(j>0)why=`Nice shape, but that’s stroke ${j+1}. Stroke ${T.i+1} comes first.`}
+  if(T.ss===1&&T.lvl>=1)why+=' Start point shown.';
+  if(T.ss===2)why+=' Watch the stroke, then trace it.';
+  msg(why,true);hud();hint();
+}
+$('tHintB').onclick=()=>{if(T.done)return;T.assist=true;hud();hint(true);msg('Hint shown — this attempt won’t count as clean.')};
+$('tRedo').onclick=()=>startTrace();
+$('tWatch').onclick=()=>{if(T.done)return;T.assist=true;$('tHint').innerHTML='';const g=$('tDone');animate(g,T.k,()=>{if(!T.done){g.innerHTML='';T.i=0;T.ss=0;hud();hint()}});msg('Watch the order, then trace from stroke 1.')};
+function finish(){
+  T.done=true;$('tHint').innerHTML='';hud();msg('');
+  const x=cur,ok=T.slips===0&&!T.assist,counts=T.preview==null||T.preview===T.own;
+  let line,badge;
+  if(!counts){line='Preview only — your progress for this kanji hasn’t changed.';badge=`Level ${T.lvl+1} preview`}
+  else{
+    const p=P[x.k]||{s:0,c:0};
+    if(ok){p.c=(p.c||0)+1;if(p.c>=2&&p.s<5){p.s++;p.c=0;line=p.s>=5?'Mastered. It stays in your review pile at Recall.':`Level up. Next time: ${LV[p.s][0]} — ${LV[p.s][1].toLowerCase()}`}else line=p.s>=5?'Still mastered.':`Clean. One more clean trace unlocks ${LV[Math.min(p.s+1,4)][0]}.`}
+    else if(T.slips>=3&&p.s>0){p.s--;p.c=0;line=`Three or more slips — back to ${LV[p.s][0]} for now.`}
+    else{p.c=0;line=T.assist?'Completed with a hint. Clean streak reset.':`${T.slips} slip${T.slips===1?'':'s'}. Clean streak reset.`}
+    P[x.k]=p;save();badge=p.s>=5?'Mastered':`Level ${p.s+1} · ${LV[p.s][0]}`;
+  }
+  const r=$('tRes');r.hidden=false;
+  r.innerHTML=`<h2>${ok?'Clean trace':'Done'}</h2><span class="badge">${badge}</span>
+  <div class="res"><span class="jp big">${x.k}</span><div><b>${x.m}</b><div class="jp">${x.kun.join('・')}　${x.on.join('・')}</div><div class="sm">${x.ex[0][0]} ${x.ex[0][1]} — ${x.ex[0][2]}</div></div></div>
+  <p style="margin:0 0 14px">${line}</p>
+  <div class="acts"><button id="rAgain">Again</button><button class="pri" id="rNext">Next kanji</button></div>`;
+  $('tModel').textContent=x.k;$('tModel').hidden=false;
+  sayK(x);
+  $('rAgain').onclick=()=>startTrace();
+  $('rNext').onclick=()=>{const list=K.filter(y=>y.lv===x.lv);cur=list[(list.indexOf(x)+1)%list.length];T.preview=null;startTrace();window.scrollTo(0,0)};
+  r.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+/* ---------- furigana ---------- */
+const RB=/([一-鿿々]+)\[([^\]]+)\]/g;
+function showRuby(base){if(PREF.furi==='always')return true;if(PREF.furi==='off')return false;return [...base].some(c=>!KM[c]||st(c)<3)}
+const run=(t,force)=>t.replace(RB,(m,b,r)=>(force===true||(force!==false&&showRuby(b)))?`<ruby>${b}<rt>${r}</rt></ruby>`:b);
+function rubyHTML(j,mode){ // mode: blank | hl (no ruby on target) | reveal
+  return j.split(/(\{.+?\})/).map(p=>{
+    if(p[0]!=='{')return run(p);
+    const inner=p.slice(1,-1);
+    if(mode==='blank')return '<span class="gap">＿＿</span>';
+    return `<mark>${run(inner,mode==='reveal'?true:false)}</mark>`;
+  }).join('');
+}
+
+/* ---------- quiz ---------- */
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const one=a=>a[Math.random()*a.length|0];
+const reads=x=>[...x.on,...x.kun];
+let WORDS=[];
+let Q={scope:'N5',mode:'kanji'};
+const TYPES={kanji:[['Meaning','see a kanji, pick what it means'],['Reading','see a kanji, pick one of its readings'],['Find the kanji','see a meaning, pick the kanji'],['Word reading','see a word, pick how it’s read'],['Listening','hear a word, pick how it’s written']],
+ phrase:[['Fill the gap','pick the word that completes the sentence'],['Reading in context','pick how the highlighted word is read here'],['Listening','hear a sentence, pick what it means']]};
+function distract(ans,cands,n,bad){const out=[],seen=new Set([ans,...(bad||[])].map(clean));for(const c of shuf(cands)){const k=clean(c);if(!seen.has(k)){seen.add(k);out.push(c)}if(out.length===n)break}return out}
+function makeQ(x,pool){
+  const others=pool.length>4?pool.filter(y=>y!==x):K.filter(y=>y!==x);
+  const t=one(['meaning','reading','kanji','word','listen']),w=one(x.ex),wd={w:w[0],r:w[1],m:w[2],e:w};
+  let q={x,t,w:wd};
+  if(t==='meaning')Object.assign(q,{ask:'What does this kanji mean?',p:`<span class="jp">${x.k}</span>`,ans:x.m,opts:distract(x.m,others.map(y=>y.m),3)});
+  if(t==='reading'){const a=one(reads(x));Object.assign(q,{ask:'Which of these is a reading of this kanji?',p:`<span class="jp">${x.k}</span>`,ans:a,jp:1,opts:distract(a,others.flatMap(reads),3,reads(x))})}
+  if(t==='kanji')Object.assign(q,{ask:'Which kanji has this meaning?',p:`<span class="txt">${x.m}</span>`,ans:x.k,k:1,opts:distract(x.k,others.map(y=>y.k),3)});
+  if(t==='word')Object.assign(q,{ask:`How is this word read? (${wd.m})`,p:`<span class="jp word">${wd.w}</span>`,ans:wd.r,jp:1,opts:distract(wd.r,WORDS.map(v=>v.r),3)});
+  if(t==='listen'){const pool2=WORDS.filter(v=>v.r!==wd.r);Object.assign(q,{ask:'Listen. Which word did you hear?',p:`<button class="play" id="qPlayB" aria-label="Play again">${SPK}</button>`,ans:wd.w,jp:1,opts:distract(wd.w,pool2.map(v=>v.w),3),play:()=>sayW(w)})}
+  q.opts=shuf([q.ans,...q.opts]);return q;
+}
+function makePQ(s,pool){
+  const types=['read','listen'];if('npqtw'.includes(s.c))types.push('gap','gap');
+  const t=one(types);let q={s,t};
+  if(t==='gap'){const c=PH.filter(o=>o.c===s.c&&o.tw!==s.tw).map(o=>o.tw);Object.assign(q,{ask:'Which word fills the gap?',p:`<span class="sent">${rubyHTML(s.j,'blank')}<span class="en">${s.e}</span></span>`,ans:s.tw,jp:1,opts:distract(s.tw,c,3)})}
+  if(t==='read')Object.assign(q,{ask:'How is the highlighted word read in this sentence?',p:`<span class="sent">${rubyHTML(s.j,'hl')}</span>`,ans:s.tr,jp:1,opts:shuf(s.rd).slice(0,3)});
+  if(t==='listen'){const c=(pool.length>4?pool:PH).filter(o=>o!==s).map(o=>o.e);Object.assign(q,{ask:'Listen. What does the sentence mean?',p:`<button class="play" id="qPlayB" aria-label="Play again">${SPK}</button>`,ans:s.e,wide:1,opts:distract(s.e,c,3),play:()=>sayS(s)})}
+  q.opts=shuf([q.ans,...q.opts]);return q;
+}
+function setScope(s){Q.scope=s;for(const b of $('qScope').children)b.setAttribute('aria-pressed',b.dataset.s===s)}
+function setMode(m){Q.mode=m;for(const b of $('qMode').children)b.setAttribute('aria-pressed',b.dataset.m===m);$('qTypes').innerHTML=TYPES[m].map(t=>`<li><b>${t[0]}</b> — ${t[1]}</li>`).join('');$('phraseOpts').hidden=m!=='phrase'}
+$('qScope').onclick=e=>{const b=e.target.closest('[data-s]');if(b)setScope(b.dataset.s)};
+$('qMode').onclick=e=>{const b=e.target.closest('[data-m]');if(b)setMode(b.dataset.m)};
+$('qFuri').onchange=e=>{PREF.furi=e.target.value;save()};
+function openQuiz(){setScope(tab);setMode(Q.mode);$('qFuri').value=PREF.furi;$('qSetup').hidden=false;$('qPlay').hidden=true;$('qEnd').hidden=true;show('quiz')}
+function runQuiz(list){
+  ctx();
+  const src=Q.mode==='kanji'?K:PH;
+  const pool=Q.scope==='all'?src:src.filter(x=>x.lv===Q.scope);
+  const deck=list||shuf(pool).slice(0,10);
+  Q={...Q,pool,deck,i:0,right:0,missed:[]};
+  $('qSetup').hidden=true;$('qEnd').hidden=true;$('qPlay').hidden=false;ask();
+}
+$('qStart').onclick=()=>runQuiz();
+function ask(){
+  const it=Q.deck[Q.i];const q=Q.q=Q.mode==='kanji'?makeQ(it,Q.pool):makePQ(it,Q.pool);Q.done=false;Q.miss=false;
+  $('qPos').textContent=`Question ${Q.i+1} of ${Q.deck.length}`;
+  $('qScore').textContent=`${Q.right} first try`;
+  $('qProg').style.width=`${Q.i/Q.deck.length*100}%`;
+  $('qAsk').textContent=q.ask;$('qPrompt').innerHTML=q.p;
+  $('qOpts').className='opts'+(q.wide?' wide':'');
+  $('qOpts').innerHTML=q.opts.map((o,i)=>`<button class="opt${q.k?' k':''}${q.jp?' jp':''}" data-i="${i}">${o}</button>`).join('');
+  $('qFb').innerHTML='';$('qNext').hidden=true;
+  if(q.play){q.play();$('qPlayB').onclick=q.play}
+  window.scrollTo(0,0);
+}
+$('qOpts').onclick=e=>{
+  const b=e.target.closest('.opt');if(!b||Q.done||b.disabled)return;
+  const q=Q.q,ok=q.opts[+b.dataset.i]===q.ans;
+  if(!ok){Q.miss=true;b.disabled=true;b.classList.add('out');b.setAttribute('aria-label',b.textContent+', wrong');$('qFb').innerHTML='<b class="bad">Not that one.</b> Try again.';return}
+  Q.done=true;b.classList.add('right');
+  for(const o of $('qOpts').children)if(o!==b){o.disabled=true;if(!o.classList.contains('out'))o.classList.add('dim')}
+  const first=!Q.miss;if(first)Q.right++;else Q.missed.push(Q.deck[Q.i]);
+  const lead=`<b>${first?'Correct.':'Got there.'}</b> `;
+  if(Q.mode==='kanji'){
+    const x=q.x,p=P[x.k]||{s:0,c:0};if(first)p.qr=(p.qr||0)+1;else p.qw=(p.qw||0)+1;P[x.k]=p;save();
+    const word=q.t==='word'||q.t==='listen';
+    $('qFb').innerHTML=lead+(word?`<span class="jp">${q.w.w}　${q.w.r}</span> — ${q.w.m}`:`<span class="jp">${x.k}</span> — ${x.m} · <span class="jp">${reads(x).join('・')}</span>`);
+    word?sayW(q.w.e):sayK(x);
+  }else{
+    const s=q.s;for(const c of new Set(s.tk)){if(!KM[c])continue;const p=P[c]||{s:0,c:0};if(first)p.qr=(p.qr||0)+1;else p.qw=(p.qw||0)+1;P[c]=p}save();
+    $('qFb').innerHTML=lead+`<div class="sent">${rubyHTML(s.j,'reveal')}</div><div>${s.e}</div>`;
+    sayS(s);
+  }
+  $('qScore').textContent=`${Q.right} first try`;
+  $('qNext').textContent=Q.i+1<Q.deck.length?'Next':'See results';$('qNext').hidden=false;
+};
+$('qNext').onclick=()=>{Q.i++;if(Q.i<Q.deck.length)ask();else endQuiz()};
+function endQuiz(){
+  $('qPlay').hidden=true;const n=Q.deck.length,m=[...new Set(Q.missed)];
+  const line=Q.right===n?'Perfect round.':Q.right>=n*.7?'Solid. Go over the ones that took more than one try, then retry them.':'These need more time. Go over each one, then retry.';
+  let list='';
+  if(m.length&&Q.mode==='kanji')list=`<p class="sm" style="margin:16px 0 8px">Took more than one try — tap one to study it</p><div class="grid">${m.map(x=>`<button class="tile" data-k="${x.k}" aria-label="${x.k}, ${x.m}"><span class="jp">${x.k}</span><small>${x.m.split(';')[0]}</small></button>`).join('')}</div>`;
+  if(m.length&&Q.mode==='phrase')list=`<p class="sm" style="margin:16px 0 0">Took more than one try</p>${m.map(s=>`<div class="miss"><div class="t"><div class="jp">${rubyHTML(s.j,'reveal')}</div><div class="sm">${s.e}</div></div><button class="say" data-s="${s.id}" aria-label="Play sentence">${SPK}</button></div>`).join('')}`;
+  $('qEnd').innerHTML=`<h2 class="qh">Results</h2><div class="score">${Q.right} / ${n}</div><p class="sm" style="margin:4px 0 0">right on the first try</p><p>${line}</p>${list}
+  <div class="acts" style="margin-top:16px">${m.length?'<button id="qRetry">Retry these</button>':''}<button class="pri" id="qAgain">New quiz</button></div>`;
+  $('qEnd').hidden=false;window.scrollTo(0,0);
+  if(m.length)$('qRetry').onclick=()=>runQuiz(shuf(m));
+  $('qAgain').onclick=()=>runQuiz();
+  $('qEnd').onclick=e=>{const t=e.target.closest('.tile');if(t)return openStudy(KM[t.dataset.k]);const s=e.target.closest('[data-s]');if(s)sayS(PH.find(o=>o.id===s.dataset.s))};
+}
+$('quizB').onclick=openQuiz;
+$('legend').innerHTML=LV.map(l=>`<li><b style="color:var(--ink)">${l[0]}</b> — ${l[1]}</li>`).join('');
+
+/* ---------- boot ---------- */
+async function boot(){
+  try{
+    const d=await (await fetch('data.json')).json();
+    K=d.K;S=d.S;NUM=d.N;PH=d.P;for(const x of K)KM[x.k]=x;
+    K.forEach(x=>x.ex.forEach(e=>{if(!WORDS.some(w=>w.w===e[0]))WORDS.push({w:e[0],r:e[1],m:e[2]})}));
+  }catch(e){$('boot').textContent='Couldn’t load the kanji data. Check your connection and reload.';return}
+  try{const r=await fetch('audio-index.json');if(r.ok)AI=await r.json()}catch(e){}
+  $('boot').hidden=true;show('home',false);
+  try{speechSynthesis.getVoices()}catch(e){}
+  offlineStatus();
+}
+async function offlineStatus(){
+  const o=$('offline');
+  if(!('serviceWorker' in navigator)||!AI){o.textContent=AI?'Offline mode needs the installed version.':'Voice clips not found — using the iPhone voice.';return}
+  try{
+    await navigator.serviceWorker.register('sw.js');
+    const reg=await navigator.serviceWorker.ready;
+    const check=async()=>{const hit=await caches.match(AI.packs[AI.packs.length-1]);o.textContent=hit?'Saved for offline use. Recorded voice ready.':'Saving for offline use…';if(!hit)setTimeout(check,3000)};
+    check();
+  }catch(e){o.textContent='Offline mode isn’t available in this preview. It works once installed from your own site.'}
+}
+boot();
+}
+</script>
+</body>
+</html>
