@@ -1,6 +1,6 @@
 // Saves the app on the phone so it works with no signal.
 // The page itself is fetched fresh when online, so updates show up; everything else is served from the phone.
-const SHELL='kanji-shell-v4',DATA='kanji-data-v3';
+const SHELL='kanji-shell-v5',DATA='kanji-data-v3';
 const SHELL_FILES=['./','index.html','manifest.webmanifest','icon-180.png','icon-512.png'];
 const DATA_FILES=['data.json','noto-jp.woff2','audio-index.json','audio-r.mp3','audio-w.mp3','audio-s.mp3'];
 async function fill(name,files){const c=await caches.open(name);for(const f of files){const old=await caches.match(f,{ignoreSearch:true});if(old&&name===DATA){await c.put(f,old.clone());continue}const r=await fetch(f,{cache:'no-cache'});if(r.ok)await c.put(f,r)}}

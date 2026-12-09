@@ -54,16 +54,34 @@ header h1 span{color:var(--red);font-family:"NotoJP","Hiragino Sans","Hiragino K
 
 <!-- HOME -->
 <style>
-.sum{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:12px}
-.sum b{font-size:32px;line-height:1.05;display:block}
+.sum{margin-bottom:4px}
+.sum b{font-size:32px;line-height:1.05}
+.sumbar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line);margin:10px 0 12px}
+.sumbar i{display:block;height:100%;transition:width .3s}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.chips button{flex:none;min-height:38px;border-radius:19px;font-size:14px;padding:0 12px;display:flex;align-items:center;gap:6px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
+.c-new{background:var(--line)}.c-learn{background:var(--mute)}.c-recall{background:var(--ink)}.c-done{background:var(--red)}
+.empty{grid-column:1/-1;padding:24px 8px;text-align:center}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}
-.tile{display:flex;flex-direction:column;align-items:center;padding:8px 4px;height:auto;gap:2px;position:relative}
+.tile{display:flex;flex-direction:column;align-items:center;padding:8px 4px 14px;height:auto;gap:1px;position:relative}
+.tile .st{font-size:11px;line-height:1.3;color:var(--mute);white-space:nowrap}
+.tile .bar{position:absolute;left:10px;right:10px;bottom:7px;height:3px;border-radius:2px;background:var(--line);overflow:hidden}
+.tile .bar i{display:block;height:100%}
+.tile.done{background:var(--redbg);border-color:transparent}.tile.done .st{color:var(--red);font-weight:600}
 .tile .jp{font-size:36px;line-height:1.1}
 .tile small{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.meter{display:flex;gap:3px;width:50px;margin-top:4px}
-.meter i{flex:1;height:4px;border-radius:2px;background:var(--line)}
-.meter i.on{background:var(--ink)}
-.stamp{position:absolute;top:5px;right:5px;width:18px;height:18px;border-radius:50%;background:var(--red);color:#fff;font:600 11px/18px "NotoJP","Hiragino Sans","Hiragino Kaku Gothic ProN",system-ui,sans-serif;text-align:center}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:6px 0}
+.pbar i{display:block;height:100%}
+.path{margin:6px 0 0;padding:0;list-style:none}
+.path li{display:flex;gap:10px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--line)}
+.path li:last-child{border:0}
+.path b{min-width:96px;color:var(--ink)}
+.stat{margin:14px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.stat .acts{margin-top:10px}
+.stat .acts button{font-size:14px}
+.stamp{position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:50%;background:var(--red);color:#fff;font:600 12px/20px "NotoJP","Hiragino Sans","Hiragino Kaku Gothic ProN",system-ui,sans-serif;text-align:center}
 .legend{margin:18px 0 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 .legend ol{margin:6px 0 0;padding-left:20px}.legend li{margin:3px 0}
 .foot{margin-top:18px}.foot p{margin:4px 0}
@@ -72,17 +90,19 @@ header h1 span{color:var(--red);font-family:"NotoJP","Hiragino Sans","Hiragino K
   <div class="tabs" role="group" aria-label="Level">
     <button id="tN5" aria-pressed="true">N5</button><button id="tN4" aria-pressed="false">N4</button>
   </div>
-  <div class="sum"><div><b id="sumN"></b><span class="sm">mastered</span></div></div>
+  <div class="sum"><b id="sumN"></b> <span class="sm">mastered</span></div>
+  <div class="sumbar" id="sumBar" aria-hidden="true"></div>
+  <div class="chips" role="group" aria-label="Show" id="chips"></div>
   <div class="acts" style="margin-bottom:14px"><button id="quizB">Quiz</button><button class="pri" id="next">Practise next</button></div>
   <div class="grid" id="tiles"></div>
   <div class="legend">
-    <strong>How hints fade</strong>
-    <ol class="sm" id="legend"></ol>
-    <p class="sm" style="margin:8px 0 0">Two clean traces (no slips, no hint) move a kanji up a level; three or more slips move it back one. At Recall, ten clean recalls masters it — recalls with slips don’t count but don’t reset your tally. Already know one? Pick a higher level at the top of the tracing screen and trace it cleanly to skip straight there.</p>
+    <strong>How a kanji gets to mastered</strong>
+    <ul class="path sm" id="legend"></ul>
+    <p class="sm" style="margin:8px 0 0">A clean trace means no slips and no hint. Three or more slips drop you back a level (except at Recall, where they just don’t count). Already know one? Open it and tap <b>Mark as mastered</b>, or trace it cleanly at a harder level to jump straight there.</p>
   </div>
   <div class="foot sm">
     <p id="offline">Checking offline status…</p>
-    <p>Progress is saved on this device only.</p>
+    <p>Progress is saved on this device only. <span id="ver"></span></p>
     <p>Voice: VOICEVOX:No.7. Stroke order: <a href="https://kanjivg.tagaini.net" style="color:inherit">KanjiVG</a> (CC BY-SA 3.0). Kanji and word data: KANJIDIC and JMdict (EDRDG, CC BY-SA). JLPT levels are unofficial lists.</p>
   </div>
 </section>
@@ -105,6 +125,7 @@ header h1 span{color:var(--red);font-family:"NotoJP","Hiragino Sans","Hiragino K
   <div class="box sq"><svg viewBox="0 0 109 109" id="sSvg" aria-label="Stroke order diagram" role="img"></svg></div>
   <p class="mean" id="sMean"></p>
   <p class="sm" style="text-align:center;margin:0" id="sMeta"></p>
+  <div class="stat" id="sStat"></div>
   <div class="rows" id="sRows"></div>
   <div class="acts"><button id="sWatch">Watch strokes</button><button class="pri" id="sTrace">Trace</button></div>
 </section>
@@ -232,6 +253,18 @@ let P={};try{P=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 let PREF={furi:'auto'};try{Object.assign(PREF,JSON.parse(localStorage.getItem(KEY+'.pref'))||{})}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P));localStorage.setItem(KEY+'.pref',JSON.stringify(PREF))}catch(e){}};
 const st=k=>(P[k]&&P[k].s)||0;
+const VERSION='6 · 9 Dec 2026';
+function status(k){
+  const p=P[k]||{},s=p.s||0;
+  if(s>=5)return{key:'done',label:'Mastered',pct:100,next:'Done. It stays mastered.'};
+  if(s===4)return{key:'recall',label:`Recall ${p.r||0}/${GOAL}`,pct:50+(p.r||0)/GOAL*50,next:`${GOAL-(p.r||0)} more clean recall${GOAL-(p.r||0)===1?'':'s'} to master it.`};
+  if(!s&&!p.c&&!p.t&&!p.qr&&!p.qw)return{key:'new',label:'New',pct:0,next:'Trace it once with full guidance to start.'};
+  return{key:'learn',label:`${LV[s][0]} ${p.c||0}/2`,pct:(s*2+(p.c||0))/8*50,next:`${2-(p.c||0)} more clean trace${2-(p.c||0)===1?'':'s'} at ${LV[s][0]} to move to ${LV[s+1][0]}.`};
+}
+const COL={new:'c-new',learn:'c-learn',recall:'c-recall',done:'c-done'};
+const NAMES={all:'All',new:'New',learn:'Learning',recall:'Recall',done:'Mastered'};
+let filter='all';
+function setMastered(k,on){const p=P[k]||{s:0,c:0};if(on){if(p.s<5)p.prev=p.s;p.s=5;p.manual=true}else{p.s=p.prev!=null&&p.prev<5?p.prev:4;delete p.manual;delete p.prev}p.t=1;P[k]=p;save()}
 const $=id=>document.getElementById(id);
 const NS='http://www.w3.org/2000/svg';
 const el=(t,a)=>{const e=document.createElementNS(NS,t);for(const n in a)e.setAttribute(n,a[n]);return e};
@@ -285,9 +318,14 @@ $('back').onclick=()=>{const v=hist.pop()||'home';if(v==='study'&&cur)openStudy(
 function renderHome(){
   const list=K.filter(x=>x.lv===tab);
   $('tN5').setAttribute('aria-pressed',tab==='N5');$('tN4').setAttribute('aria-pressed',tab==='N4');
-  $('sumN').textContent=`${list.filter(x=>st(x.k)>=5).length} / ${list.length}`;
-  $('tiles').innerHTML=list.map(x=>{const s=st(x.k);return `<button class="tile" data-k="${x.k}" aria-label="${x.k}, ${x.m}, level ${Math.min(s,4)+1} ${LV[Math.min(s,4)][0]}">${s>=5?'<span class="stamp" aria-hidden="true">済</span>':''}<span class="jp">${x.k}</span><small>${x.m.split(';')[0]}</small><span class="meter" aria-hidden="true">${[0,1,2,3,4].map(i=>`<i class="${i<s?'on':''}"></i>`).join('')}</span></button>`}).join('');
+  const S2=list.map(x=>[x,status(x.k)]),cnt={new:0,learn:0,recall:0,done:0};S2.forEach(([,s])=>cnt[s.key]++);
+  $('sumN').textContent=`${cnt.done} / ${list.length}`;
+  $('sumBar').innerHTML=['done','recall','learn'].map(k=>`<i class="${COL[k]}" style="width:${cnt[k]/list.length*100}%"></i>`).join('');
+  $('chips').innerHTML=['all','new','learn','recall','done'].map(k=>`<button data-f="${k}" aria-pressed="${filter===k}">${k==='all'?'':`<span class="dot ${COL[k]}"></span>`}${NAMES[k]} ${k==='all'?list.length:cnt[k]}</button>`).join('');
+  const shown=S2.filter(([,s])=>filter==='all'||s.key===filter);
+  $('tiles').innerHTML=shown.length?shown.map(([x,s])=>`<button class="tile${s.key==='done'?' done':''}" data-k="${x.k}" aria-label="${x.k}, ${x.m}, ${s.label}">${s.key==='done'?'<span class="stamp" aria-hidden="true">✓</span>':''}<span class="jp">${x.k}</span><small>${x.m.split(';')[0]}</small><span class="st">${s.label}</span><span class="bar" aria-hidden="true"><i class="${COL[s.key]}" style="width:${s.pct}%"></i></span></button>`).join(''):`<p class="empty sm">None here yet.</p>`;
 }
+$('chips').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;renderHome()}};
 $('tiles').onclick=e=>{const b=e.target.closest('.tile');if(b)openStudy(KM[b.dataset.k])};
 $('tN5').onclick=()=>{tab='N5';renderHome()};$('tN4').onclick=()=>{tab='N4';renderHome()};
 const weak=k=>{const p=P[k]||{};return (p.qw||0)-(p.qr||0)};
@@ -310,13 +348,17 @@ function openStudy(x,push=true){
   cur=x;const s=Math.min(st(x.k),4),p=P[x.k];
   drawStatic($('sSvg'),x.k,true);
   $('sMean').textContent=x.m;
-  $('sMeta').textContent=`${S[x.k].length} strokes · ${x.lv} · your level: ${st(x.k)>=5?'Mastered':s===4?`Recall ${(p&&p.r)||0}/${GOAL}`:LV[s][0]}${p&&(p.qr||p.qw)?` · quiz ${p.qr||0}/${(p.qr||0)+(p.qw||0)}`:''}`;
+  $('sMeta').textContent=`${S[x.k].length} strokes · ${x.lv}${p&&(p.qr||p.qw)?` · quiz ${p.qr||0}/${(p.qr||0)+(p.qw||0)}`:''}`;
   const r=(lab,val,i,sub)=>`<div class="row"><span class="lab">${lab}</span><span class="val jp">${val}${sub?`<small>${sub}</small>`:''}</span><button class="say" data-i="${i}" aria-label="Play">${SPK}</button></div>`;
   let h='';
   if(x.on.length)h+=r('On’yomi',x.on.join('・'),'on');
   if(x.kun.length)h+=r('Kun’yomi',x.kun.join('・'),'kun');
   h+=x.ex.map((e,i)=>r(i?'':'Words',`${e[0]}　${e[1]}`,i,e[2])).join('');
   $('sRows').innerHTML=h;
+  const S3=status(x.k),done=S3.key==='done';
+  $('sStat').innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px"><b>${S3.label}</b><span class="sm">${Math.round(S3.pct)}%</span></div><div class="pbar"><i class="${COL[S3.key]}" style="width:${S3.pct}%"></i></div><div class="sm">${S3.next}</div><div class="acts"><button id="sMark">${done?'Unmark mastered':'Mark as mastered'}</button>${P[x.k]?'<button id="sReset">Reset progress</button>':''}</div>`;
+  $('sMark').onclick=()=>{setMastered(x.k,!done);openStudy(x,false)};
+  if($('sReset'))$('sReset').onclick=()=>{if($('sReset').dataset.sure){const q=P[x.k]||{};P[x.k]={s:0,c:0,qr:q.qr,qw:q.qw};save();openStudy(x,false)}else{$('sReset').dataset.sure=1;$('sReset').textContent='Tap again to reset'}};
   $('sTrace').textContent=`Trace · ${st(x.k)>=5?'Recall':LV[s][0]}`;
   show('study',push);
 }
@@ -424,16 +466,17 @@ function finish(){
       else if(T.slips>=3&&p.s>0){p.s--;p.c=0;line=`Three or more slips — back to ${LV[p.s][0]} for now.`}
       else{p.c=0;line=`${slipTxt}. Clean streak reset.`}
     }
-    P[x.k]=p;save();badge=p.s>=5?'Mastered':p.s===4?`Recall · ${p.r||0}/${GOAL}`:`Level ${p.s+1} · ${LV[p.s][0]}`;
+    p.t=1;P[x.k]=p;save();badge=status(x.k).label;
   }
   const r=$('tRes');r.hidden=false;
   r.innerHTML=`<h2>${ok?'Clean trace':'Done'}</h2><span class="badge">${badge}</span>
   <div class="res"><span class="jp big">${x.k}</span><div><b>${x.m}</b><div class="jp">${x.kun.join('・')}　${x.on.join('・')}</div><div class="sm">${x.ex[0][0]} ${x.ex[0][1]} — ${x.ex[0][2]}</div></div></div>
   <p style="margin:0 0 14px">${line}</p>
-  <div class="acts"><button id="rAgain">Again</button><button class="pri" id="rNext">Next kanji</button></div>`;
+  ${st(x.k)<5?'<button id="rMark" style="width:100%;margin:0 0 8px">Mark as mastered</button>':''}<div class="acts"><button id="rAgain">Again</button><button class="pri" id="rNext">Next kanji</button></div>`;
   $('tModel').textContent=x.k;$('tModel').hidden=false;
   sayK(x);
   $('rAgain').onclick=()=>startTrace();
+  if($('rMark'))$('rMark').onclick=()=>{setMastered(x.k,true);$('rMark').outerHTML='<p style="margin:0 0 8px"><b>Marked as mastered.</b> It now shows a red tick on the home screen.</p>';r.querySelector('.badge').textContent='Mastered'};
   $('rNext').onclick=()=>{const list=K.filter(y=>y.lv===x.lv);cur=list[(list.indexOf(x)+1)%list.length];T.preview=null;startTrace();window.scrollTo(0,0)};
   r.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
@@ -542,7 +585,7 @@ function endQuiz(){
   $('qEnd').onclick=e=>{const t=e.target.closest('.tile');if(t)return openStudy(KM[t.dataset.k]);const s=e.target.closest('[data-s]');if(s)sayS(PH.find(o=>o.id===s.dataset.s))};
 }
 $('quizB').onclick=openQuiz;
-$('legend').innerHTML=LV.map(l=>`<li><b style="color:var(--ink)">${l[0]}</b> — ${l[1]}</li>`).join('');
+$('legend').innerHTML=LV.map((l,i)=>`<li><b>${i+1}. ${l[0]}</b><span>${l[1]} ${i<4?'2 clean traces to move on.':`${GOAL} clean recalls to master it.`}</span></li>`).join('')+`<li><b>✓ Mastered</b><span>Shown with a red tick. You can still practise it.</span></li>`;$('ver').textContent='Version '+VERSION+'.';
 
 /* ---------- boot ---------- */
 async function boot(){
@@ -560,7 +603,9 @@ async function offlineStatus(){
   const o=$('offline');
   if(!('serviceWorker' in navigator)||!AI){o.textContent=AI?'Offline mode needs the installed version.':'Voice clips not found — using the iPhone voice.';return}
   try{
-    await navigator.serviceWorker.register('sw.js');
+    const had=!!navigator.serviceWorker.controller;let reloaded=false;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
+    await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});
     const reg=await navigator.serviceWorker.ready;
     const check=async()=>{const hit=await caches.match(AI.packs[AI.packs.length-1]);o.textContent=hit?'Saved for offline use. Recorded voice ready.':'Saving for offline use…';if(!hit)setTimeout(check,3000)};
     check();
